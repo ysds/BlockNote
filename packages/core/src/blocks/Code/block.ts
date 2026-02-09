@@ -217,6 +217,33 @@ export const createCodeBlockSpec = createBlockSpec(
           Enter: ({ editor }) => {
             return editor.transact((tr) => {
               const { block, nextBlock } = editor.getTextCursorPosition();
+
+              // Convert ```lang to code block on Enter
+              if (block.type === "paragraph") {
+                const { $from } = tr.selection;
+                const textBefore = $from.parent.textBetween(
+                  0,
+                  $from.parentOffset,
+                );
+
+                const match = textBefore.match(/^```(.*?)$/);
+                if (!match) {
+                  return false;
+                }
+
+                const languageName = match[1].trim();
+                const language =
+                  getLanguageId(options, languageName) ?? languageName;
+
+                editor.updateBlock(block, {
+                  type: "codeBlock",
+                  props: { language },
+                  content: [],
+                });
+                editor.setTextCursorPosition(block, "start");
+                return true;
+              }
+
               if (block.type !== "codeBlock") {
                 return false;
               }
